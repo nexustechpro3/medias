@@ -1,0 +1,16 @@
+{
+  "name": "yt-dlp-api",
+  "version": "2.0.0",
+  "description": "NexusBot hybrid media API — Express + yt-dlp + ffmpeg",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "lru-cache": "^11.5.2",
+    "undici": "^6.0.0"
+  }
+}
