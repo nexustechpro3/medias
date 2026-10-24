@@ -55,7 +55,7 @@ function restartBgutil() {
         await waitForPort('free');
         await new Promise((r) => exec('bgutil-pot server --host 127.0.0.1 --port 4416 &', r));
         await waitForPort('ready');
-        cb.state = 'HALF_OPEN'; cb.failures = []; cb.restartPromise = null;
+        await new Promise((resolve, reject) => { exec('wget -qO- --post-data=\'{"content_binding":""}\' --header="Content-Type: application/json" http://127.0.0.1:4416/get_pot', (err, stdout) => { try { const r = JSON.parse(stdout); r.poToken ? resolve() : reject(new Error('bgutil returned invalid response')); } catch { reject(new Error('bgutil health check failed')); } }); });
         resolveCache.clear(); flushQueue(); console.log('[bgutil] restarted successfully');
       } catch (e) {
         console.error('[bgutil] restart failed:', e.message);
