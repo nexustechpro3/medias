@@ -32,20 +32,38 @@ function flushQueue(err = null) {
   cb.queue.splice(0).forEach(({ resolve, reject, timer }) => { clearTimeout(timer); err ? reject(err) : resolve(); });
 }
 
+function waitForPort(mode, timeout = 10_000) {
+  return new Promise((resolve, reject) => {
+    const start = Date.now();
+    const poll = setInterval(() => {
+      exec('nc -z 127.0.0.1 4416', (err) => {
+        const up = !err;
+        if ((mode === 'free' && !up) || (mode === 'ready' && up)) { clearInterval(poll); resolve(); }
+        else if (Date.now() - start > timeout) { clearInterval(poll); reject(new Error(`bgutil port never went ${mode}`)); }
+      });
+    }, 500);
+  });
+}
+
 function restartBgutil() {
   if (cb.restartPromise) return cb.restartPromise;
   cb.state = 'OPEN';
   cb.restartPromise = new Promise((resolve) => {
     console.log('[bgutil] restarting...');
-    exec('pkill -f bgutil-pot || true', () => setTimeout(() => exec('bgutil-pot server --host 127.0.0.1 --port 4416 &', () => {
-      const start = Date.now();
-      const poll = setInterval(() => exec('nc -z 127.0.0.1 4416', (err) => {
-        if (!err || Date.now() - start > 10_000) {
-          clearInterval(poll); cb.state = 'HALF_OPEN'; cb.failures = []; cb.restartPromise = null;
-          resolveCache.clear(); flushQueue(); resolve(); console.log('[bgutil] restarted');
-        }
-      }), 500);
-    }), 2000));
+    exec('pkill -f bgutil-pot || true', async () => {
+      try {
+        await waitForPort('free');
+        await new Promise((r) => exec('bgutil-pot server --host 127.0.0.1 --port 4416 &', r));
+        await waitForPort('ready');
+        cb.state = 'HALF_OPEN'; cb.failures = []; cb.restartPromise = null;
+        resolveCache.clear(); flushQueue(); console.log('[bgutil] restarted successfully');
+      } catch (e) {
+        console.error('[bgutil] restart failed:', e.message);
+        cb.state = 'CLOSED'; cb.failures = []; cb.restartPromise = null;
+        flushQueue(e);
+      }
+      resolve();
+    });
   });
   return cb.restartPromise;
 }
@@ -107,7 +125,7 @@ export async function resolveAllFormats(url, { type = 'both', qualityFilter = nu
   const streamType = (f) => (isAudioOnly(f) ? 'audio' : 'video');
 
   let fmts = (raw.formats || []).filter((f) => {
-    if (!f.filesize && !f.filesize_approx) return false;
+    if (!f.filesize && !f.filesize_approx && !f.tbr && !f.vbr && !f.abr) return false;
     if (type === 'video') return isVideo(f);
     if (type === 'audio') return isAudioOnly(f);
     return isVideo(f) || isAudioOnly(f);

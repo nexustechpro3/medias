@@ -19,7 +19,11 @@ RUN wget -qO /usr/local/bin/bgutil-pot \
     && chmod +x /usr/local/bin/bgutil-pot
 
 RUN pip3 install bgutil-ytdlp-pot-provider --break-system-packages
-
+RUN pip3 install curl_cffi --break-system-packages
+RUN wget -qO /tmp/deno.zip "https://github.com/denoland/deno/releases/download/v2.1.4/deno-x86_64-unknown-linux-gnu.zip" \
+    && python3 -c "import zipfile; zipfile.ZipFile('/tmp/deno.zip').extractall('/usr/local/bin/')" \
+    && chmod +x /usr/local/bin/deno \
+    && rm /tmp/deno.zip
 WORKDIR /app
 
 COPY package.json ./
