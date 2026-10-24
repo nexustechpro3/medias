@@ -75,7 +75,7 @@ async function runYtDlp(args, signal) {
     result = await spawnCollect(YTDLP_BIN, args, { timeout: TIMEOUT_RESOLVE, signal });
   } catch (err) {
     const mapped = err.message.includes('timed out') ? mapYtDlpError('timed out') : mapYtDlpError(err.message);
-    if (isAuthOrBotError(mapped)) { purgeOldFailures(); cb.failures.push(Date.now()); if (cb.failures.length >= FAILURE_THRESHOLD) restartBgutil(); }
+    if (isAuthOrBotError(mapped)) { purgeOldFailures(); cb.failures.push(Date.now()); if (cb.failures.length >= FAILURE_THRESHOLD) { restartBgutil(); await waitForRestart(); } }
     throw mapped;
   }
   let parsed;
@@ -83,7 +83,7 @@ async function runYtDlp(args, signal) {
     parsed = JSON.parse(result.stdout);
   } catch {
     const err = mapYtDlpError(result.stderr || 'Failed to parse yt-dlp output');
-    if (isAuthOrBotError(err)) { purgeOldFailures(); cb.failures.push(Date.now()); if (cb.failures.length >= FAILURE_THRESHOLD) restartBgutil(); }
+    if (isAuthOrBotError(err)) { purgeOldFailures(); cb.failures.push(Date.now()); if (cb.failures.length >= FAILURE_THRESHOLD) { restartBgutil(); await waitForRestart(); } }
     throw err;
   }
   if (cb.state === 'HALF_OPEN') cb.state = 'CLOSED';
