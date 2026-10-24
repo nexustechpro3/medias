@@ -56,7 +56,9 @@ async function runYtDlp(args, signal) {
   try {
     result = await spawnCollect(YTDLP_BIN, args, { timeout: TIMEOUT_RESOLVE, signal });
   } catch (err) {
-    throw err.message.includes('timed out') ? mapYtDlpError('timed out') : mapYtDlpError(err.message);
+    const mapped = err.message.includes('timed out') ? mapYtDlpError('timed out') : mapYtDlpError(err.message);
+    if (isAuthOrBotError(mapped)) { purgeOldFailures(); cb.failures.push(Date.now()); if (cb.failures.length >= FAILURE_THRESHOLD) restartBgutil(); }
+    throw mapped;
   }
   let parsed;
   try {
