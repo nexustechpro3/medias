@@ -58,7 +58,7 @@ function restartBgutil() {
         await new Promise((resolve, reject) => { exec('wget -qO- --post-data=\'{"content_binding":""}\' --header="Content-Type: application/json" http://127.0.0.1:4416/get_pot', (err, stdout) => { try { const r = JSON.parse(stdout); r.poToken ? resolve() : reject(new Error('bgutil returned invalid response')); } catch { reject(new Error('bgutil health check failed')); } }); });
         resolveCache.clear(); flushQueue(); console.log('[bgutil] restarted successfully');
       } catch (e) {
-        console.error('[bgutil] restart failed:', e.message);
+        console.error('[bgutil] restart failed, state reset to CLOSED:', e.message, '| stack:', e.stack);
         cb.state = 'CLOSED'; cb.failures = []; cb.restartPromise = null;
         flushQueue(e);
       }
@@ -74,6 +74,7 @@ async function runYtDlp(args, signal) {
   try {
     result = await spawnCollect(YTDLP_BIN, args, { timeout: TIMEOUT_RESOLVE, signal });
   } catch (err) {
+    console.error('[yt-dlp] error:', err.message);
     const mapped = err.message.includes('timed out') ? mapYtDlpError('timed out') : mapYtDlpError(err.message);
     if (isAuthOrBotError(mapped)) { purgeOldFailures(); cb.failures.push(Date.now()); if (cb.failures.length >= FAILURE_THRESHOLD) { restartBgutil(); await waitForRestart(); } }
     throw mapped;
@@ -82,7 +83,7 @@ async function runYtDlp(args, signal) {
   try {
     parsed = JSON.parse(result.stdout);
   } catch {
-    const err = mapYtDlpError(result.stderr || 'Failed to parse yt-dlp output');
+    console.error('[yt-dlp] stderr:', result.stderr); const err = mapYtDlpError(result.stderr || 'Failed to parse yt-dlp output');
     if (isAuthOrBotError(err)) { purgeOldFailures(); cb.failures.push(Date.now()); if (cb.failures.length >= FAILURE_THRESHOLD) { restartBgutil(); await waitForRestart(); } }
     throw err;
   }
