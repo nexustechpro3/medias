@@ -50,7 +50,7 @@ function restartBgutil() {
   cb.state = 'OPEN';
   cb.restartPromise = new Promise((resolve) => {
     console.log('[bgutil] restarting...');
-    exec('for f in /proc/[0-9]*/cmdline; do grep -ql bgutil-pot $f 2>/dev/null && kill $(echo $f | cut -d/ -f3) 2>/dev/null; done; true', async () => {
+    exec(`for f in /proc/[0-9]*/cmdline; do grep -ql bgutil-pot $f 2>/dev/null && p=$(echo $f | cut -d/ -f3) && [ $p != ${process.pid} ] && kill -9 $p 2>/dev/null; done; true`, async () => {
       try {
         await waitForPort('free');
         await new Promise((r) => exec('bgutil-pot server --host 127.0.0.1 --port 4416 &', r));
