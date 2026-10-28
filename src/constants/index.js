@@ -6,13 +6,10 @@ export const FFMPEG_BIN = process.env.FFMPEG_BIN || 'ffmpeg';
 // POT token server for YouTube (bgutil-ytdlp-pot-provider)
 export const POT_BASE_URL = process.env.POT_BASE_URL || 'http://127.0.0.1:4416';
 const DENO_PATH = (() => { try { return execSync('which deno').toString().trim(); } catch { return null; } })();
-const WARP_PROXY = process.env.WARP_PROXY || null
 export const POT_ARGS = [
     '--extractor-args', `youtubepot-bgutilhttp:base_url=${POT_BASE_URL}`,
     '--extractor-args', `youtube:player_client=web,tv,default`,
-    '--remote-components', 'ejs:github',
     ...(DENO_PATH ? ['--js-runtimes', `deno:${DENO_PATH}`] : []),
-    ...(WARP_PROXY ? ['--proxy', WARP_PROXY] : []),
 ]
 // Timeouts (ms)
 export const TIMEOUT_RESOLVE = parseInt(process.env.TIMEOUT_RESOLVE) || 45_000;
