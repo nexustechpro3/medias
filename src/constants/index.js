@@ -1,11 +1,16 @@
+import { execSync } from 'child_process';
 export const PORT = parseInt(process.env.PORT) || 8080;
 export const YTDLP_BIN = process.env.YTDLP_BIN || 'yt-dlp';
 export const FFMPEG_BIN = process.env.FFMPEG_BIN || 'ffmpeg';
 
 // POT token server for YouTube (bgutil-ytdlp-pot-provider)
 export const POT_BASE_URL = process.env.POT_BASE_URL || 'http://127.0.0.1:4416';
-export const POT_ARGS = ['--extractor-args', `youtubepot-bgutilhttp:base_url=${POT_BASE_URL}`];
-
+const DENO_PATH = (() => { try { return execSync('which deno').toString().trim(); } catch { return null; } })();
+export const POT_ARGS = [
+    '--extractor-args', `youtubepot-bgutilhttp:base_url=${POT_BASE_URL}`,
+    '--extractor-args', `youtube:player_client=web,tv,default`,
+    ...(DENO_PATH ? ['--js-runtimes', `deno:${DENO_PATH}`] : []),
+]
 // Timeouts (ms)
 export const TIMEOUT_RESOLVE = parseInt(process.env.TIMEOUT_RESOLVE) || 45_000;
 export const TIMEOUT_FFMPEG = parseInt(process.env.TIMEOUT_FFMPEG) || 300_000;
