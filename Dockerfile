@@ -5,6 +5,7 @@ RUN apt-get update && apt-get install -y \
     ffmpeg \
     wget \
     curl \
+    gnupg \
     netcat-openbsd \
     ca-certificates \
     iproute2 \
@@ -22,7 +23,6 @@ RUN wget -qO /tmp/deno.zip "https://github.com/denoland/deno/releases/latest/dow
     && chmod +x /usr/local/bin/deno \
     && rm /tmp/deno.zip
 
-# Install warp-svc (Cloudflare WARP client)
 RUN curl -fsSL https://pkg.cloudflareclient.com/pubkey.gpg | gpg --dearmor -o /usr/share/keyrings/cloudflare-warp-archive-keyring.gpg \
     && echo "deb [signed-by=/usr/share/keyrings/cloudflare-warp-archive-keyring.gpg] https://pkg.cloudflareclient.com/ bookworm main" \
     | tee /etc/apt/sources.list.d/cloudflare-client.list \
