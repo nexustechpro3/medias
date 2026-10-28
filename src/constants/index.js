@@ -10,6 +10,7 @@ const WARP_PROXY = process.env.WARP_PROXY || null
 export const POT_ARGS = [
     '--extractor-args', `youtubepot-bgutilhttp:base_url=${POT_BASE_URL}`,
     '--extractor-args', `youtube:player_client=web,tv,default`,
+    '--remote-components', 'ejs:github',
     ...(DENO_PATH ? ['--js-runtimes', `deno:${DENO_PATH}`] : []),
     ...(WARP_PROXY ? ['--proxy', WARP_PROXY] : []),
 ]

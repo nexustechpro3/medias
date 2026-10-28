@@ -23,11 +23,12 @@ RUN wget -qO /tmp/deno.zip "https://github.com/denoland/deno/releases/latest/dow
     && chmod +x /usr/local/bin/deno \
     && rm /tmp/deno.zip
 
-RUN curl -fsSL https://pkg.cloudflareclient.com/pubkey.gpg | gpg --dearmor -o /usr/share/keyrings/cloudflare-warp-archive-keyring.gpg \
-    && echo "deb [signed-by=/usr/share/keyrings/cloudflare-warp-archive-keyring.gpg] https://pkg.cloudflareclient.com/ bookworm main" \
-    | tee /etc/apt/sources.list.d/cloudflare-client.list \
-    && apt-get update && apt-get install -y cloudflare-warp \
-    && rm -rf /var/lib/apt/lists/*
+# Install warp-go (userspace WARP, no kernel privileges needed)
+RUN wget -qO /tmp/warp.tar.gz \
+    "https://github.com/bepass-org/warp-plus/releases/latest/download/warp-plus_linux-amd64.tar.gz" \
+    && tar -xzf /tmp/warp.tar.gz -C /usr/local/bin/ \
+    && chmod +x /usr/local/bin/warp-plus \
+    && rm /tmp/warp.tar.gz
 
 WORKDIR /app
 
