@@ -23,12 +23,11 @@ RUN wget -qO /tmp/deno.zip "https://github.com/denoland/deno/releases/latest/dow
     && chmod +x /usr/local/bin/deno \
     && rm /tmp/deno.zip
 
-# Install warp-go (userspace WARP, no kernel privileges needed)
-RUN wget -qO /tmp/warp.tar.gz \
-    "https://github.com/bepass-org/warp-plus/releases/latest/download/warp-plus_linux-amd64.tar.gz" \
-    && tar -xzf /tmp/warp.tar.gz -C /usr/local/bin/ \
+RUN wget -qO /tmp/warp-plus.zip \
+    "https://github.com/bepass-org/warp-plus/releases/download/v1.2.6/warp-plus_linux-amd64.zip" \
+    && python3 -c "import zipfile; zipfile.ZipFile('/tmp/warp-plus.zip').extractall('/usr/local/bin/')" \
     && chmod +x /usr/local/bin/warp-plus \
-    && rm /tmp/warp.tar.gz
+    && rm /tmp/warp-plus.zip
 
 WORKDIR /app
 
@@ -40,7 +39,7 @@ COPY start.sh ./
 RUN chmod +x ./start.sh
 
 ENV PORT=8080
-ENV WARP_PROXY=socks5://127.0.0.1:1080
+ENV WARP_PROXY=socks5://127.0.0.1:8086
 EXPOSE 8080
 
 CMD ["./start.sh"]
