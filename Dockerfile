@@ -9,11 +9,11 @@ RUN apt-get update && apt-get install -y \
     --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
-# Install yt-dlp via pip so plugins work
 RUN pip3 install yt-dlp bgutil-ytdlp-pot-provider curl_cffi --break-system-packages --root-user-action=ignore
 
-# Symlink so `yt-dlp` is on PATH
-RUN ln -sf $(python3 -m site --user-site 2>/dev/null || echo /usr/local/lib/python3*/dist-packages)/../../bin/yt-dlp /usr/local/bin/yt-dlp || true
+RUN wget -qO /usr/local/bin/bgutil-pot \
+    https://github.com/jim60105/bgutil-ytdlp-pot-provider-rs/releases/latest/download/bgutil-pot-linux-x86_64 \
+    && chmod +x /usr/local/bin/bgutil-pot
 
 RUN wget -qO /tmp/deno.zip "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-unknown-linux-gnu.zip" \
     && python3 -c "import zipfile; zipfile.ZipFile('/tmp/deno.zip').extractall('/usr/local/bin/')" \
