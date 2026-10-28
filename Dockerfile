@@ -5,10 +5,8 @@ RUN apt-get update && apt-get install -y \
     ffmpeg \
     wget \
     curl \
-    gnupg \
     netcat-openbsd \
     ca-certificates \
-    iproute2 \
     --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
@@ -23,11 +21,17 @@ RUN wget -qO /tmp/deno.zip "https://github.com/denoland/deno/releases/latest/dow
     && chmod +x /usr/local/bin/deno \
     && rm /tmp/deno.zip
 
-RUN wget -qO /tmp/warp-plus.zip \
-    "https://github.com/bepass-org/warp-plus/releases/download/v1.2.6/warp-plus_linux-amd64.zip" \
-    && python3 -c "import zipfile; zipfile.ZipFile('/tmp/warp-plus.zip').extractall('/usr/local/bin/')" \
-    && chmod +x /usr/local/bin/warp-plus \
-    && rm /tmp/warp-plus.zip
+# wgcf v2.3.1 — registers WARP account + generates WireGuard config
+RUN wget -qO /usr/local/bin/wgcf \
+    https://github.com/ViRb3/wgcf/releases/download/v2.3.1/wgcf_2.3.1_linux_amd64 \
+    && chmod +x /usr/local/bin/wgcf
+
+# wireproxy v1.1.3 — userspace WireGuard SOCKS5, no TUN, no NET_ADMIN
+RUN wget -qO /tmp/wireproxy.tar.gz \
+    https://github.com/windtf/wireproxy/releases/download/v1.1.3/wireproxy_linux_amd64.tar.gz \
+    && tar -xzf /tmp/wireproxy.tar.gz -C /usr/local/bin/ wireproxy \
+    && chmod +x /usr/local/bin/wireproxy \
+    && rm /tmp/wireproxy.tar.gz
 
 WORKDIR /app
 
@@ -39,7 +43,7 @@ COPY start.sh ./
 RUN chmod +x ./start.sh
 
 ENV PORT=8080
-ENV WARP_PROXY=socks5://127.0.0.1:8086
+ENV WARP_PROXY=socks5://127.0.0.1:1080
 EXPOSE 8080
 
 CMD ["./start.sh"]
