@@ -5,7 +5,7 @@ import { YTDLP_BIN, POT_ARGS, TIMEOUT_RESOLVE, CACHE_TTL_RESOLVE, CACHE_TTL_EXTR
 import { spawnCollect } from './process.js'
 import { buildFormatSelector } from './format.js'
 import { mapYtDlpError, CODES } from '../utils/errors.js'
-import { shapeInfo, isVideo, isAudioOnly, isUnknown, streamType, normalizeFormats } from '../utils/shape.js'
+import { shapeInfo, isVideo, isAudioOnly, isUnknown, normalizeFormats } from '../utils/shape.js'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
