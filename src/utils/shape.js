@@ -45,8 +45,8 @@ const shapeComment = (c) => Object.fromEntries(Object.entries({
     end_time: c.end_time ?? null,
 }).filter(([, v]) => v !== null))
 
-const shapeSubtitles = (subs) => subs
-    ? Object.fromEntries(Object.entries(subs).map(([lang, formats]) => [
+const shapeSubtitles = (subs) => Object.fromEntries(
+    Object.entries(subs).map(([lang, formats]) => [
         lang,
         formats.map((s) => Object.fromEntries(Object.entries({
             url: s.url ?? null,
@@ -54,8 +54,8 @@ const shapeSubtitles = (subs) => subs
             ext: s.ext ?? null,
             name: s.name ?? null,
         }).filter(([, v]) => v !== null))),
-    ]))
-    : null
+    ])
+)
 
 // ─── Core metadata shaper ────────────────────────────────────────────────────
 
@@ -87,6 +87,7 @@ export function shapeInfo(raw, { baseStreamUrl, url, fmts, streamType } = {}) {
         channel_follower_count: raw.channel_follower_count ?? null,
         channel_is_verified: raw.channel_is_verified ?? null,
         location: raw.location ?? null,
+        language: raw.language ?? null,
         view_count: raw.view_count ?? null,
         concurrent_view_count: raw.concurrent_view_count ?? null,
         like_count: raw.like_count ?? null,
@@ -101,6 +102,7 @@ export function shapeInfo(raw, { baseStreamUrl, url, fmts, streamType } = {}) {
         cast: raw.cast ?? null,
         genres: raw.genres ?? null,
         license: raw.license ?? null,
+        direct: raw.direct ?? null,
         is_live: raw.is_live ?? null,
         was_live: raw.was_live ?? null,
         live_status: raw.live_status ?? null,
@@ -122,6 +124,9 @@ export function shapeInfo(raw, { baseStreamUrl, url, fmts, streamType } = {}) {
         episode: raw.episode ?? null,
         episode_number: raw.episode_number ?? null,
         episode_id: raw.episode_id ?? null,
+        chapter: raw.chapter ?? null,
+        chapter_number: raw.chapter_number ?? null,
+        chapter_id: raw.chapter_id ?? null,
         track: raw.track ?? null,
         track_number: raw.track_number ?? null,
         track_id: raw.track_id ?? null,
@@ -133,9 +138,9 @@ export function shapeInfo(raw, { baseStreamUrl, url, fmts, streamType } = {}) {
         disc_number: raw.disc_number ?? null,
         section_start: raw.section_start ?? null,
         section_end: raw.section_end ?? null,
-        chapter: raw.chapter ?? null,
-        chapter_number: raw.chapter_number ?? null,
-        chapter_id: raw.chapter_id ?? null,
+        rows: raw.rows ?? null,
+        columns: raw.columns ?? null,
+        playlist_count: raw.playlist_count ?? null,
         platform: raw.extractor_key ?? raw.extractor ?? null,
         webpage_url: raw.webpage_url ?? null,
     }).filter(([, v]) => v !== null))
