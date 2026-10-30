@@ -273,7 +273,7 @@ export async function resolveAllFormats(url, { type = 'both', qualityFilter = nu
   const streamType = (f) => (isAudioOnly(f) ? 'audio' : 'video')
 
   let fmts = (raw.formats ?? []).filter((f) => {
-    if (!f.filesize && !f.filesize_approx && !f.tbr && !f.vbr && !f.abr) return false
+    if (!f.filesize && !f.filesize_approx && !f.tbr && !f.vbr && !f.abr && !f.url) return false
     if (type === 'video') return isVideo(f)
     if (type === 'audio') return isAudioOnly(f)
     return isVideo(f) || isAudioOnly(f)
