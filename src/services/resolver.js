@@ -5,6 +5,7 @@ import { YTDLP_BIN, POT_ARGS, TIMEOUT_RESOLVE, CACHE_TTL_RESOLVE, CACHE_TTL_EXTR
 import { spawnCollect } from './process.js'
 import { buildFormatSelector, normalizeFormat } from './format.js'
 import { mapYtDlpError, CODES } from '../utils/errors.js'
+import { shapeInfo } from '../utils/shape.js'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -281,7 +282,9 @@ export async function resolveAllFormats(url, { type = 'both', qualityFilter = nu
 
   const formats = raw.formats?.length
     ? raw.formats
-    : raw.url ? [{ ...raw, format_id: raw.format_id ?? '0' }] : []
+    : raw.url
+      ? [{ ...raw, format_id: raw.format_id ?? '0', url: raw.url }]
+      : []
 
   let fmts = formats.filter((f) => {
     if (!f.filesize && !f.filesize_approx && !f.tbr && !f.vbr && !f.abr && !f.url) return false
@@ -303,22 +306,7 @@ export async function resolveAllFormats(url, { type = 'both', qualityFilter = nu
 
   return {
     success: true,
-    title: raw.title ?? null,
-    thumbnail: raw.thumbnail ?? null,
-    duration: raw.duration ?? null,
-    duration_string: raw.duration_string ?? null,
-    uploader: raw.uploader ?? null,
-    platform: raw.extractor_key ?? raw.extractor ?? null,
-    webpage_url: raw.webpage_url ?? null,
-    formats: fmts.map((f) => {
-      const normalized = normalizeFormat(f)
-      normalized.url = `${baseStreamUrl}/stream?${new URLSearchParams({
-        url,
-        type: streamType(f),
-        quality: f.format_id,
-      })}`
-      return Object.fromEntries(Object.entries(normalized).filter(([, v]) => v !== null))
-    }),
+    ...shapeInfo(raw, { baseStreamUrl, url, fmts, streamType }),
   }
 }
 
@@ -337,76 +325,3 @@ const extractorCache = new LRUCache({
 })
 
 export const listExtractors = () => extractorCache.fetch('list')
-
-// ─── Response shapers ─────────────────────────────────────────────────────────
-
-export function extractMediaResponse(raw) {
-  const directUrl = raw.url ?? null
-
-  const splitUrls = !directUrl && raw.requested_formats?.length
-    ? raw.requested_formats.map((f) => ({
-      url: f.url,
-      ext: f.ext,
-      resolution: f.resolution ?? null,
-      vcodec: f.vcodec && f.vcodec !== 'none' ? f.vcodec : null,
-      acodec: f.acodec && f.acodec !== 'none' ? f.acodec : null,
-      filesize: f.filesize || f.filesize_approx || null,
-    }))
-    : null
-
-  return {
-    success: true,
-    url: directUrl,
-    urls: splitUrls,
-    is_split: !!splitUrls,
-    title: raw.title ?? null,
-    thumbnail: raw.thumbnail ?? null,
-    duration: raw.duration ?? null,
-    duration_string: raw.duration_string ?? null,
-    ext: raw.ext ?? null,
-    resolution: raw.resolution ?? null,
-    filesize: raw.filesize || raw.filesize_approx || null,
-    uploader: raw.uploader ?? null,
-    platform: raw.extractor_key ?? raw.extractor ?? null,
-    webpage_url: raw.webpage_url ?? null,
-  }
-}
-
-export function extractInfoResponse(raw) {
-  return {
-    success: true,
-    id: raw.id ?? null,
-    title: raw.title ?? null,
-    description: raw.description ?? null,
-    thumbnail: raw.thumbnail ?? null,
-    thumbnails: (raw.thumbnails ?? []).map((t) => ({
-      url: t.url,
-      width: t.width ?? null,
-      height: t.height ?? null,
-    })),
-    duration: raw.duration ?? null,
-    duration_string: raw.duration_string ?? null,
-    upload_date: raw.upload_date ?? null,
-    timestamp: raw.timestamp ?? null,
-    uploader: raw.uploader ?? null,
-    uploader_url: raw.uploader_url ?? null,
-    channel: raw.channel ?? null,
-    channel_id: raw.channel_id ?? null,
-    channel_url: raw.channel_url ?? null,
-    platform: raw.extractor_key ?? raw.extractor ?? null,
-    webpage_url: raw.webpage_url ?? null,
-    view_count: raw.view_count ?? null,
-    like_count: raw.like_count ?? null,
-    comment_count: raw.comment_count ?? null,
-    repost_count: raw.repost_count ?? null,
-    tags: raw.tags ?? null,
-    categories: raw.categories ?? null,
-    age_limit: raw.age_limit ?? null,
-    is_live: raw.is_live ?? null,
-    was_live: raw.was_live ?? null,
-    availability: raw.availability ?? null,
-    chapters: raw.chapters ?? null,
-    subtitles: raw.subtitles ? Object.keys(raw.subtitles) : null,
-    automatic_captions: raw.automatic_captions ? Object.keys(raw.automatic_captions) : null,
-  }
-}

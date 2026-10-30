@@ -1,11 +1,11 @@
 import { Router } from 'express';
-import { resolveMedia, resolveAllFormats, extractMediaResponse } from '../services/resolver.js';
+import { resolveMedia, resolveAllFormats } from '../services/resolver.js';
 import { requireUrl, requireType } from '../middleware/validate.js';
 import { limitResolve } from '../middleware/rateLimit.js';
 import { acquireOrReject } from '../services/concurrency.js';
 import { sendError } from '../utils/errors.js';
 import { baseUrl } from '../utils/url.js';
-
+import { extractMediaResponse } from '../utils/shape.js'
 const router = Router();
 
 async function handleResolve(req, res) {

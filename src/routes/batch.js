@@ -1,11 +1,12 @@
 import { Router } from 'express';
-import { resolveMedia, extractMediaResponse } from '../services/resolver.js';
-import { limitBatch } from '../middleware/rateLimit.js';
+import { resolveMedia } from '../services/resolver.js';
 import { globalSemaphore } from '../services/concurrency.js';
+import { limitBatch } from '../middleware/rateLimit.js';
+import { MAX_BATCH, BATCH_CONCURRENCY } from '../constants/index.js';
 import { sendError, ApiError, CODES } from '../utils/errors.js';
 import { validateMediaUrl } from '../utils/url.js';
-import { MAX_BATCH, BATCH_CONCURRENCY } from '../constants/index.js';
 import { baseUrl } from '../utils/url.js';
+import { extractMediaResponse } from '../utils/shape.js'
 
 const router = Router();
 
