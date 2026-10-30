@@ -292,7 +292,7 @@ export async function resolveAllFormats(url, { type = 'both', qualityFilter = nu
       fmts = fmts.filter((f) => {
         if (isAudioOnly(f)) return (f.abr || f.tbr || 0) <= cap
         const h = parseInt((f.resolution ?? '').split('x')[1], 10)
-        return !isNaN(h) && h <= cap
+        return isUnknown(f) || (!isNaN(h) && h <= cap)
       })
     }
   }
