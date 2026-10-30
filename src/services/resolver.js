@@ -265,18 +265,25 @@ export const resolveFormats = resolveInfo
 export async function resolveAllFormats(url, { type = 'both', qualityFilter = null, signal, baseStreamUrl } = {}) {
   const raw = await resolveInfo(url, { signal })
 
-  const isAudioOnly = (f) =>
-    f.acodec && f.acodec !== 'none' && (!f.vcodec || f.vcodec === 'none')
+  const isVideo = (f) =>
+    (f.vcodec && f.vcodec !== 'none') ||
+    (f.video_ext && f.video_ext !== 'none')
 
-  const isVideo = (f) => f.vcodec && f.vcodec !== 'none'
+  const isAudioOnly = (f) =>
+    !isVideo(f) &&
+    ((f.acodec && f.acodec !== 'none') ||
+      (f.audio_ext && f.audio_ext !== 'none'))
+
+  const isUnknown = (f) =>
+    !isVideo(f) && !isAudioOnly(f) && !!f.url
 
   const streamType = (f) => (isAudioOnly(f) ? 'audio' : 'video')
 
   let fmts = (raw.formats ?? []).filter((f) => {
     if (!f.filesize && !f.filesize_approx && !f.tbr && !f.vbr && !f.abr && !f.url) return false
-    if (type === 'video') return isVideo(f)
+    if (type === 'video') return isVideo(f) || isUnknown(f)
     if (type === 'audio') return isAudioOnly(f)
-    return isVideo(f) || isAudioOnly(f)
+    return isVideo(f) || isAudioOnly(f) || isUnknown(f)
   })
 
   if (qualityFilter != null) {
