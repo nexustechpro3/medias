@@ -1,9 +1,10 @@
 import { Router } from 'express';
-import { resolveInfo, extractInfoResponse } from '../services/resolver.js';
+import { resolveInfo } from '../services/resolver.js';
 import { requireUrl } from '../middleware/validate.js';
 import { limitInfo } from '../middleware/rateLimit.js';
 import { acquireOrReject } from '../services/concurrency.js';
 import { sendError } from '../utils/errors.js';
+import { extractInfoResponse } from '../utils/shape.js';
 
 const router = Router();
 
