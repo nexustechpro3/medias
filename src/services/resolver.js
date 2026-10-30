@@ -3,9 +3,9 @@ import { exec, execFile } from 'child_process'
 import { LRUCache } from 'lru-cache'
 import { YTDLP_BIN, POT_ARGS, TIMEOUT_RESOLVE, CACHE_TTL_RESOLVE, CACHE_TTL_EXTRACTORS } from '../constants/index.js'
 import { spawnCollect } from './process.js'
-import { buildFormatSelector, normalizeFormat } from './format.js'
+import { buildFormatSelector } from './format.js'
 import { mapYtDlpError, CODES } from '../utils/errors.js'
-import { shapeInfo } from '../utils/shape.js'
+import { shapeInfo, isVideo, isAudioOnly, isUnknown, streamType, normalizeFormats } from '../utils/shape.js'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -265,26 +265,7 @@ export const resolveFormats = resolveInfo
 
 export async function resolveAllFormats(url, { type = 'both', qualityFilter = null, signal, baseStreamUrl } = {}) {
   const raw = await resolveInfo(url, { signal })
-
-  const isVideo = (f) =>
-    (f.vcodec && f.vcodec !== 'none') ||
-    (f.video_ext && f.video_ext !== 'none')
-
-  const isAudioOnly = (f) =>
-    !isVideo(f) &&
-    ((f.acodec && f.acodec !== 'none') ||
-      (f.audio_ext && f.audio_ext !== 'none'))
-
-  const isUnknown = (f) =>
-    !isVideo(f) && !isAudioOnly(f) && !!f.url
-
-  const streamType = (f) => (isAudioOnly(f) ? 'audio' : 'video')
-
-  const formats = raw.formats?.length
-    ? raw.formats
-    : raw.url
-      ? [{ ...raw, format_id: raw.format_id ?? '0', url: raw.url }]
-      : []
+  const formats = normalizeFormats(raw)
 
   let fmts = formats.filter((f) => {
     if (!f.filesize && !f.filesize_approx && !f.tbr && !f.vbr && !f.abr && !f.url) return false
@@ -306,7 +287,7 @@ export async function resolveAllFormats(url, { type = 'both', qualityFilter = nu
 
   return {
     success: true,
-    ...shapeInfo(raw, { baseStreamUrl, url, fmts, streamType }),
+    ...shapeInfo(raw, { baseStreamUrl, url, fmts }),
   }
 }
 

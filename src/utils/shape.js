@@ -57,9 +57,27 @@ const shapeSubtitles = (subs) => Object.fromEntries(
     ])
 )
 
+// ─── Format type classifiers ──────────────────────────────────────────────────
+
+export const isVideo = (f) =>
+    (f.vcodec && f.vcodec !== 'none') ||
+    (f.video_ext && f.video_ext !== 'none')
+
+export const isAudioOnly = (f) =>
+    !isVideo(f) &&
+    ((f.acodec && f.acodec !== 'none') ||
+        (f.audio_ext && f.audio_ext !== 'none'))
+
+export const isUnknown = (f) =>
+    !isVideo(f) && !isAudioOnly(f) && !!f.url
+
+export const streamType = (f) => (isAudioOnly(f) ? 'audio' : 'video')
+
+
+
 // ─── Core metadata shaper ────────────────────────────────────────────────────
 
-export function shapeInfo(raw, { baseStreamUrl, url, fmts, streamType } = {}) {
+export function shapeInfo(raw, { baseStreamUrl, url, fmts } = {}) {
     const base = Object.fromEntries(Object.entries({
         id: raw.id ?? null,
         display_id: raw.display_id ?? null,
@@ -145,7 +163,7 @@ export function shapeInfo(raw, { baseStreamUrl, url, fmts, streamType } = {}) {
         webpage_url: raw.webpage_url ?? null,
     }).filter(([, v]) => v !== null))
 
-    if (fmts && baseStreamUrl && url && streamType) {
+    if (fmts && baseStreamUrl && url) {
         base.formats = fmts.map((f) => {
             const normalized = normalizeFormat(f)
             normalized.url = `${baseStreamUrl}/stream?${new URLSearchParams({
