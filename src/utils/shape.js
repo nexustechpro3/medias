@@ -78,7 +78,7 @@ export function shapeInfo(raw, { baseStreamUrl, url, fmts, streamType } = {}) {
                 type: streamType(f),
                 quality: f.format_id,
             })}`
-            return Object.fromEntries(Object.entries(normalized).filter(([, v]) => v !== null))
+            return Object.fromEntries(Object.entries(base).filter(([, v]) => v !== null))
         })
     }
 
