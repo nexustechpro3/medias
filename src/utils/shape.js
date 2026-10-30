@@ -1,7 +1,5 @@
 import { normalizeFormat } from '../services/format.js'
 
-// ─── Response shapers ─────────────────────────────────────────────────────────
-
 export function shapeInfo(raw, { baseStreamUrl, url, fmts, streamType } = {}) {
     const base = {
         id: raw.id ?? null,
@@ -78,11 +76,11 @@ export function shapeInfo(raw, { baseStreamUrl, url, fmts, streamType } = {}) {
                 type: streamType(f),
                 quality: f.format_id,
             })}`
-            return Object.fromEntries(Object.entries(base).filter(([, v]) => v !== null))
+            return Object.fromEntries(Object.entries(normalized).filter(([, v]) => v !== null))
         })
     }
 
-    return base
+    return Object.fromEntries(Object.entries(base).filter(([, v]) => v !== null))
 }
 
 export function extractMediaResponse(raw) {
