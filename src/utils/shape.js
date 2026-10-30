@@ -73,7 +73,12 @@ export const isUnknown = (f) =>
 
 export const streamType = (f) => (isAudioOnly(f) ? 'audio' : 'video')
 
-
+export const normalizeFormats = (raw) =>
+    raw.formats?.length
+        ? raw.formats
+        : raw.url
+            ? [{ ...raw, format_id: raw.format_id ?? '0', url: raw.url }]
+            : []
 
 // ─── Core metadata shaper ────────────────────────────────────────────────────
 
