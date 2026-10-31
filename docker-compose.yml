@@ -1,0 +1,17 @@
+services:
+  medias:
+    build: .
+    container_name: medias
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - POT_BASE_URL=http://127.0.0.1:4416
+    cap_add:
+      - SYS_PTRACE
+    volumes:
+      - medias_data:/var/lib/medias
+
+volumes:
+  medias_data:
