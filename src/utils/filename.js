@@ -11,7 +11,7 @@ export function sanitizeFilename(name) {
 // Build a safe Content-Disposition header value (RFC 5987 for non-ASCII)
 export function contentDisposition(filename, disposition = 'attachment') {
   const safe = sanitizeFilename(filename);
-  // ASCII-only fast path
+  // ASCII-only fast path.
   if (/^[\x20-\x7e]+$/.test(safe)) {
     const escaped = safe.replace(/"/g, '\\"');
     return `${disposition}; filename="${escaped}"`;
