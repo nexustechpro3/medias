@@ -98,23 +98,29 @@ function startBgutil() {
 }
 
 /**
- * Poll bgutil's /ping endpoint until it responds with a valid version field.
+ * Poll bgutil's /ping endpoint every 500ms until it responds with a valid
+ * version field or the deadline is reached.
+ * A single-shot check fires too early (~635ms) before bgutil binds its port.
  */
 function healthCheck(timeoutMs = HEALTH_TIMEOUT) {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(
-      () => reject(new Error('bgutil health check timed out')),
-      timeoutMs,
-    )
-    exec(`wget -qO- http://127.0.0.1:${BGUTIL_PORT}/ping`, (err, stdout) => {
-      clearTimeout(timer)
-      try {
-        const body = JSON.parse(stdout)
-        body.version ? resolve() : reject(new Error('bgutil ping: missing version'))
-      } catch {
-        reject(new Error('bgutil ping: invalid JSON'))
-      }
-    })
+    const deadline = Date.now() + timeoutMs
+
+    const attempt = () => {
+      exec(`wget -qO- http://127.0.0.1:${BGUTIL_PORT}/ping`, (err, stdout) => {
+        try {
+          const body = JSON.parse(stdout)
+          if (body.version) return resolve()
+        } catch { /* not ready yet */ }
+
+        if (Date.now() >= deadline) {
+          return reject(new Error('bgutil health check timed out'))
+        }
+        setTimeout(attempt, 500)
+      })
+    }
+
+    attempt()
   })
 }
 
