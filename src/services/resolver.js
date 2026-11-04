@@ -58,7 +58,12 @@ async function runYtDlpWithRetry(args, signal) {
     if (!isAuthOrBotError(err)) throw err
     console.warn('[bgutil] auth/bot error — invalidating and retrying...')
     await invalidateBgutil()
-    return runYtDlp(args, signal) // one retry, no further recursion
+    try {
+      return await runYtDlp(args, signal)
+    } catch (retryErr) {
+      console.error('[bgutil] retry failed:', retryErr?.code, retryErr?.message)
+      throw retryErr
+    }
   }
 }
 
