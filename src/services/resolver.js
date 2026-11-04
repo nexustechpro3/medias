@@ -55,15 +55,15 @@ const isAuthOrBotError = (err) =>
 
 // Run yt-dlp, and if bgutil returns an auth/bot error, invalidate caches and
 // retry once. Concurrent retries all share the same invalidation call.
-async function runYtDlpWithRetry(args, signal) {
+async function runYtDlpWithRetry(args, userSignal, lruSignal) {
   try {
-    return await runYtDlp(args, signal)
+    return await runYtDlp(args, userSignal ?? lruSignal)
   } catch (err) {
     if (!isAuthOrBotError(err)) throw err
     console.warn('[bgutil] auth/bot error — invalidating and retrying...')
     await invalidateBgutil()
     try {
-      return await runYtDlp(args, signal)
+      return await runYtDlp(args, userSignal) // retry with user signal only, not LRU signal
     } catch (retryErr) {
       console.error('[bgutil] retry failed:', retryErr?.code, retryErr?.message)
       throw retryErr
