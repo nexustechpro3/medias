@@ -40,11 +40,12 @@ async function runYtDlp(args, signal) {
   try {
     raw = await spawnCollect(YTDLP_BIN, args, { timeout: TIMEOUT_RESOLVE, signal })
   } catch (err) {
+    console.error('[yt-dlp] spawn error:', err.message?.slice(0, 300))
     throw err.message?.includes('timed out') ? mapYtDlpError('timed out') : mapYtDlpError(err.message)
   }
   try { return JSON.parse(raw.stdout) }
   catch {
-    console.error('[yt-dlp] raw stderr:', raw.stderr?.slice(0, 300))
+    console.error('[yt-dlp] stderr:', raw.stderr?.slice(0, 300))
     throw mapYtDlpError(raw.stderr || 'Failed to parse yt-dlp output')
   }
 }
