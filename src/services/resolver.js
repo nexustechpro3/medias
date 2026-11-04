@@ -43,7 +43,10 @@ async function runYtDlp(args, signal) {
     throw err.message?.includes('timed out') ? mapYtDlpError('timed out') : mapYtDlpError(err.message)
   }
   try { return JSON.parse(raw.stdout) }
-  catch { throw mapYtDlpError(raw.stderr || 'Failed to parse yt-dlp output') }
+  catch {
+    console.error('[yt-dlp] raw stderr:', raw.stderr?.slice(0, 300))
+    throw mapYtDlpError(raw.stderr || 'Failed to parse yt-dlp output')
+  }
 }
 
 const isAuthOrBotError = (err) =>
