@@ -60,10 +60,12 @@ async function runYtDlpWithRetry(args, userSignal, lruSignal) {
     return await runYtDlp(args, userSignal ?? lruSignal)
   } catch (err) {
     if (!isAuthOrBotError(err)) throw err
+    // Check if user already disconnected — no point retrying
+    if (userSignal?.aborted) throw err
     console.warn('[bgutil] auth/bot error — invalidating and retrying...')
     await invalidateBgutil()
     try {
-      return await runYtDlp(args, userSignal) // retry with user signal only, not LRU signal
+      return await runYtDlp(args, null) // no signal — timeout handles cleanup
     } catch (retryErr) {
       console.error('[bgutil] retry failed:', retryErr?.code, retryErr?.message)
       throw retryErr
