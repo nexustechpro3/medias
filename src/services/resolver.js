@@ -77,7 +77,7 @@ const resolveCache = new LRUCache({
   max: 500,
   ttl: CACHE_TTL_RESOLVE,
   fetchMethod: async (_key, _, { signal: lruSignal, context }) =>
-    runYtDlpWithRetry(context.args, context.signal ?? lruSignal),
+    runYtDlpWithRetry(context.args, context.signal, lruSignal),
 })
 
 const fetchCached = (key, args, signal) =>
