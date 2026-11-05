@@ -92,6 +92,7 @@ export async function resolveAllFormats(url, { type = 'both', qualityFilter = nu
   const fmts = normalizeFormats(raw)
     .filter((f) => {
       if (!f.filesize && !f.filesize_approx && !f.tbr && !f.vbr && !f.abr && !f.url) return false
+      if (f.watermarked) return false
       if (type === 'video') return isVideo(f) || isUnknown(f)
       if (type === 'audio') return isAudioOnly(f)
       return isVideo(f) || isAudioOnly(f) || isUnknown(f)
@@ -104,7 +105,17 @@ export async function resolveAllFormats(url, { type = 'both', qualityFilter = nu
       const h = parseInt((f.resolution ?? '').split('x')[1], 10)
       return isUnknown(f) || (!isNaN(h) && h <= cap)
     })
-  return { success: true, ...shapeInfo(raw, { baseStreamUrl, url, fmts }) }
+
+  // Deduplicate: same resolution + codecs + filesize = same format, keep first
+  const seen = new Set()
+  const deduped = fmts.filter((f) => {
+    const key = [f.resolution ?? '', f.vcodec ?? '', f.acodec ?? '', f.filesize ?? '', f.tbr ?? ''].join('|')
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+
+  return { success: true, ...shapeInfo(raw, { baseStreamUrl, url, fmts: deduped }) }
 }
 
 const extractorCache = new LRUCache({

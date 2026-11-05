@@ -2,13 +2,35 @@ import { YTDLP_BIN, POT_ARGS, TIMEOUT_FFMPEG } from '../constants/index.js';
 import { spawnStream, killProcess } from './process.js';
 import { buildFormatSelector } from './format.js';
 import { ApiError, CODES } from '../utils/errors.js';
+import { fetch } from 'undici';
 
-export function streamMedia(url, type, quality, req, res, signal) {
+async function proxyDirectUrl(directUrl, res, req, signal) {
+  const ac = new AbortController();
+  if (signal) signal.addEventListener('abort', () => ac.abort(), { once: true });
+  req.once('close', () => ac.abort());
+
+  const upstream = await fetch(directUrl, { signal: ac.signal });
+  if (!upstream.ok) throw new ApiError(CODES.UPSTREAM_FAILED, `Upstream returned ${upstream.status}`, 502);
+
+  const ct = upstream.headers.get('content-type');
+  if (ct && !res.headersSent) res.setHeader('Content-Type', ct);
+
+  for await (const chunk of upstream.body) {
+    if (!res.writable) break;
+    res.write(chunk);
+  }
+  res.end();
+}
+
+export async function streamMedia(url, type, quality, req, res, signal, directUrl = null) {
+  if (directUrl) {
+    return proxyDirectUrl(directUrl, res, req, signal);
+  }
+
   const format = buildFormatSelector(type, quality) || 'bestvideo+bestaudio/best';
   const args = [
     '--no-warnings', '--no-playlist',
-    '--format', format,
-    '--no-check-certificates',
+    '--format', format, '--no-check-certificates',
     '--socket-timeout', '30',
     ...POT_ARGS,
     '-o', '-',
@@ -35,8 +57,9 @@ export function streamMedia(url, type, quality, req, res, signal) {
 
     proc.on('close', (code) => {
       cleanup();
-      if (code !== 0 && !res.headersSent) {
-        reject(new ApiError(CODES.STREAM_FAILED, `yt-dlp exited with code ${code}`, 500));
+      if (code !== 0) {
+        if (!res.headersSent) reject(new ApiError(CODES.STREAM_FAILED, `yt-dlp exited with code ${code}`, 500));
+        else { console.error(`[stream] yt-dlp exited ${code} mid-stream`); res.destroy(); resolve(); }
       } else resolve();
     });
 
