@@ -2,24 +2,19 @@ import { LRUCache } from 'lru-cache'
 import { YTDLP_BIN, POT_ARGS, TIMEOUT_RESOLVE, CACHE_TTL_RESOLVE, CACHE_TTL_EXTRACTORS } from '../constants/index.js'
 import { spawnCollect } from './process.js'
 import { buildFormatSelector } from './format.js'
-import { mapYtDlpError, CODES } from '../utils/errors.js'
+import { mapYtDlpError, ApiError, CODES } from '../utils/errors.js'
 import { shapeInfo, isVideo, isAudioOnly, isUnknown, normalizeFormats } from '../utils/shape.js'
-
-// ─── Constants ────────────────────────────────────────────────────────────────
 
 const BASE_ARGS = [
   '--no-warnings', '--no-playlist', '--dump-single-json',
-  '--no-check-certificates', '--socket-timeout', '30',
+  '--socket-timeout', '30',
 ]
 
 const BGUTIL_BASE = 'http://127.0.0.1:4416'
-const MAX_RETRIES = 1 // one invalidation attempt per request
 
-// ─── bgutil invalidation ──────────────────────────────────────────────────────
+let invalidating = null
 
-let invalidating = null // in-flight invalidation — concurrent requests share it
-
-async function invalidateBgutil() {
+async function invalidateBgutil(keyToEvict) {
   if (invalidating) return invalidating
   console.warn('[bgutil] invalidating caches...')
   invalidating = Promise.all([
@@ -27,13 +22,11 @@ async function invalidateBgutil() {
     fetch(`${BGUTIL_BASE}/invalidate_it`, { method: 'POST' }).catch(() => { }),
   ]).finally(() => {
     invalidating = null
-    resolveCache.clear()
+    if (keyToEvict) resolveCache.delete(keyToEvict)
     console.log('[bgutil] caches invalidated')
   })
   return invalidating
 }
-
-// ─── yt-dlp runner ───────────────────────────────────────────────────────────
 
 async function runYtDlp(args, signal) {
   let raw
@@ -53,19 +46,16 @@ async function runYtDlp(args, signal) {
 const isAuthOrBotError = (err) =>
   err?.code === CODES.AUTH_REQUIRED || err?.code === CODES.UPSTREAM_FAILED
 
-// Run yt-dlp, and if bgutil returns an auth/bot error, invalidate caches and
-// retry once. Concurrent retries all share the same invalidation call.
-async function runYtDlpWithRetry(args, userSignal, lruSignal) {
+async function runYtDlpWithRetry(args, userSignal, lruSignal, cacheKey) {
   try {
     return await runYtDlp(args, userSignal ?? lruSignal)
   } catch (err) {
     if (!isAuthOrBotError(err)) throw err
-    // Check if user already disconnected — no point retrying
     if (userSignal?.aborted) throw err
     console.warn('[bgutil] auth/bot error — invalidating and retrying...')
-    await invalidateBgutil()
+    await invalidateBgutil(cacheKey)
     try {
-      return await runYtDlp(args, null) // no signal — timeout handles cleanup
+      return await runYtDlp(args, null)
     } catch (retryErr) {
       console.error('[bgutil] retry failed:', retryErr?.code, retryErr?.message)
       throw retryErr
@@ -73,19 +63,18 @@ async function runYtDlpWithRetry(args, userSignal, lruSignal) {
   }
 }
 
-// ─── LRU cache ───────────────────────────────────────────────────────────────
-
 const resolveCache = new LRUCache({
   max: 500,
   ttl: CACHE_TTL_RESOLVE,
-  fetchMethod: async (_key, _, { signal: lruSignal, context }) =>
-    runYtDlpWithRetry(context.args, context.signal, lruSignal),
+  fetchMethod: async (key, _, { signal: lruSignal, context }) =>
+    runYtDlpWithRetry(context.args, context.signal, lruSignal, key),
 })
 
-const fetchCached = (key, args, signal) =>
-  resolveCache.fetch(key, { signal, context: { args, signal } })
-
-// ─── Public resolvers ─────────────────────────────────────────────────────────
+const fetchCached = async (key, args, signal) => {
+  const result = await resolveCache.fetch(key, { signal, context: { args, signal } })
+  if (result === undefined) throw new ApiError(CODES.EXTRACTION_FAILED, 'Media resolution failed', 500)
+  return result
+}
 
 export async function resolveMedia(url, { type = 'video', quality = 'best', signal } = {}) {
   const format = buildFormatSelector(type, quality)
@@ -115,11 +104,8 @@ export async function resolveAllFormats(url, { type = 'both', qualityFilter = nu
       const h = parseInt((f.resolution ?? '').split('x')[1], 10)
       return isUnknown(f) || (!isNaN(h) && h <= cap)
     })
-
   return { success: true, ...shapeInfo(raw, { baseStreamUrl, url, fmts }) }
 }
-
-// ─── Extractor list ───────────────────────────────────────────────────────────
 
 const extractorCache = new LRUCache({
   max: 1,

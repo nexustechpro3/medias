@@ -19,9 +19,9 @@ router.get('/', limitStream, requireUrl, requireType, async (req, res) => {
   req.once('close', () => ac.abort());
 
   try {
-    const ext = type === 'audio' ? 'm4a' : 'mp4';
-    res.setHeader('Content-Type', mimeFromExt(ext, type));
-    res.setHeader('Content-Disposition', contentDisposition(`media.${ext}`));
+    const ext = type === 'audio' ? 'aac' : 'mp4'
+    res.setHeader('Content-Type', mimeFromExt(ext, type))
+    res.setHeader('Content-Disposition', contentDisposition(`media.${ext}`))
     await streamMedia(url, type, quality, req, res, ac.signal);
   } catch (err) {
     sendError(res, err);

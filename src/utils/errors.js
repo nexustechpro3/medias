@@ -57,5 +57,11 @@ export function mapYtDlpError(msg) {
     return new ApiError(CODES.MEDIA_NOT_FOUND, 'Content not yet available (premiere/scheduled)', 422);
   if (m.includes('timed out') || m.includes('timeout'))
     return new ApiError(CODES.PROCESS_TIMEOUT, 'Request timed out', 504);
+  if (m.includes('Requested format is not available') || m.includes('No video formats found'))
+    return new ApiError(CODES.FORMAT_NOT_AVAILABLE, 'Requested format is not available', 404)
+  if (m.includes('confirm your age') || m.includes('age-restricted') || m.includes('age restricted'))
+    return new ApiError(CODES.AUTH_REQUIRED, 'Content is age-restricted', 403)
+  if (m.includes('not available in your country') || m.includes('geo') || m.includes('blocked in your country'))
+    return new ApiError(CODES.MEDIA_NOT_FOUND, 'Content is not available in this region', 451)
   return new ApiError(CODES.EXTRACTION_FAILED, 'Media extraction failed', 500);
 }

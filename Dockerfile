@@ -2,7 +2,6 @@ FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-# ─── System deps ─────────────────────────────────────────────────────────────
 RUN apt-get update && apt-get install -y \
     curl wget ca-certificates gnupg \
     python3 python3-pip \
@@ -13,22 +12,27 @@ RUN apt-get update && apt-get install -y \
     --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
-# ─── Node.js 24 LTS ──────────────────────────────────────────────────────────
 RUN curl -fsSL https://deb.nodesource.com/setup_24.x | bash - \
     && apt-get install -y nodejs \
     && rm -rf /var/lib/apt/lists/*
 
-# ─── Deno >= 2.0.0 (JS runtime for yt-dlp challenges) ───────────────────────
 RUN wget -qO /tmp/deno.zip "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-unknown-linux-gnu.zip" \
     && unzip -q /tmp/deno.zip -d /usr/local/bin/ \
     && chmod +x /usr/local/bin/deno \
     && rm /tmp/deno.zip
 
-# ─── yt-dlp nightly + bgutil pip plugin + curl_cffi ─────────────────────────
-RUN pip3 install --pre yt-dlp bgutil-ytdlp-pot-provider==2.0.2 curl_cffi \
-    --break-system-packages --root-user-action=ignore
+# standalone binary — plugins in sys.path are visible to it unlike zipimport
+RUN wget -qO /usr/local/bin/yt-dlp \
+    "https://github.com/yt-dlp/yt-dlp/releases/download/nightly/yt-dlp" \
+    && chmod +x /usr/local/bin/yt-dlp
 
-# ─── bgutil Node.js HTTP server v2.0.2 ───────────────────────────────────────
+# install bgutil plugin into /etc/yt-dlp/plugins/ — scanned regardless of install method
+RUN pip3 install bgutil-ytdlp-pot-provider==2.0.2 curl_cffi \
+    --break-system-packages --root-user-action=ignore \
+    && PLUGIN_SRC=$(python3 -c "import yt_dlp_plugins; import os; print(os.path.dirname(yt_dlp_plugins.__file__))") \
+    && mkdir -p /etc/yt-dlp/plugins/bgutil \
+    && cp -r "$PLUGIN_SRC" /etc/yt-dlp/plugins/bgutil/yt_dlp_plugins
+
 RUN wget -qO /tmp/bgutil.tar.gz \
     https://github.com/Brainicism/bgutil-ytdlp-pot-provider/archive/refs/tags/2.0.2.tar.gz \
     && mkdir -p /opt/bgutil \
@@ -42,20 +46,17 @@ WORKDIR /app
 
 COPY package.json ./
 
-# ─── Install app deps + verify critical packages are present ─────────────────
 RUN npm install --omit=dev \
-    && node -e "import('opossum').then(() => console.log('✓ opossum OK')).catch(e => { console.error('✗ opossum MISSING:', e.message); process.exit(1) })" \
     && node -e "import('lru-cache').then(() => console.log('✓ lru-cache OK')).catch(e => { console.error('✗ lru-cache MISSING:', e.message); process.exit(1) })"
 
 COPY src/ ./src/
 COPY start.sh ./
 RUN chmod +x ./start.sh
 
-# ─── Sanity-check all runtime tools are reachable ────────────────────────────
 RUN which nc pgrep wget ffmpeg yt-dlp node \
     && node --version \
     && yt-dlp --version \
-    && echo "✓ all tools present"
+    && yt-dlp -v 2>&1 | grep -i "Plugin directories" || (echo "ERROR: yt-dlp plugin dirs not found" && exit 1)
 
 ENV PORT=8080
 EXPOSE 8080
