@@ -1,23 +1,34 @@
 const STANDARD_HEIGHTS = new Set([144, 240, 360, 480, 720, 1080, 1440, 2160, 4320])
 
 export function buildFormatSelector(type, quality) {
+  // 'all' means caller wants raw formats, no selector needed
   if (quality === 'all') return null
+
   if (type === 'audio') {
     const abr = parseInt(quality, 10)
     if (!isNaN(abr) && abr > 0)
       return `bestaudio[abr<=${abr}][ext=m4a]/bestaudio[abr<=${abr}]/bestaudio[ext=m4a]/bestaudio/best`
-    if (quality === 'worst') return 'worstaudio[ext=m4a]/worstaudio/worst'
+    if (quality === 'worst')
+      return 'worstaudio[ext=m4a]/worstaudio/worst'
     return 'bestaudio[ext=m4a]/bestaudio/best'
   }
+
+  // Default / 'best'
   if (!quality || quality === 'best')
     return 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best[ext=mp4]/best'
-  if (quality === 'worst') return 'worstvideo+worstaudio/worst[ext=mp4]/worst'
+
+  if (quality === 'worst')
+    return 'worstvideo+worstaudio/worst[ext=mp4]/worst'
+
   const n = parseInt(quality, 10)
   if (!isNaN(n) && n > 0) {
     if (STANDARD_HEIGHTS.has(n))
-      return `bestvideo[height<=${n}][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=${n}]+bestaudio/best[height<=${n}]/best`
-    return `${n}+bestaudio[ext=m4a]/${n}+bestaudio/${n}`
+      return `bestvideo[height<=${n}][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=${n}]+bestaudio/best[height<=${n}][ext=mp4]/best[height<=${n}]/best`
+    // Non-standard height — still try height-based selection with fallback
+    return `bestvideo[height<=${n}]+bestaudio/best[height<=${n}]/best`
   }
+
+  // Passthrough if already a valid yt-dlp selector string
   return quality
 }
 
