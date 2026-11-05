@@ -7,7 +7,7 @@ import { shapeInfo, isVideo, isAudioOnly, isUnknown, normalizeFormats } from '..
 
 const BASE_ARGS = [
   '--no-warnings', '--no-playlist', '--dump-single-json',
-  '--socket-timeout', '30',
+  '--socket-timeout', '30', '--no-check-certificates',
 ]
 
 const BGUTIL_BASE = 'http://127.0.0.1:4416'

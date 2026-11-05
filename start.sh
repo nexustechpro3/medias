@@ -35,10 +35,4 @@ fi
 
 watch_bgutil &
 
-while true; do
-  echo "[app] starting node src/index.js..."
-  node src/index.js
-  EXIT_CODE=$?
-  echo "[app] exited with code $EXIT_CODE — restarting in 3s..."
-  sleep 3
-done
+exec node src/index.js
