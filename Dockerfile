@@ -30,8 +30,9 @@ RUN ARCH=$(uname -m) \
     && pip3 install --pre yt-dlp bgutil-ytdlp-pot-provider==2.0.2 curl_cffi \
     --break-system-packages --root-user-action=ignore
 
-RUN yt-dlp -v 2>&1 | grep -qi "bgutil\|youtubepot" || (echo "ERROR: bgutil plugin not loading" && exit 1) \
-    && echo "✓ bgutil plugin loaded"
+RUN yt-dlp -v 2>&1 | grep -qi "Plugin directories" \
+    && python3 -c "from yt_dlp_plugins.extractor.getpot_bgutil_http import BgUtilHTTPPTP; print('✓ bgutil plugin imports OK')" \
+    || (echo "ERROR: bgutil plugin not importable" && exit 1)
 
 RUN wget -qO /tmp/bgutil.tar.gz \
     https://github.com/Brainicism/bgutil-ytdlp-pot-provider/archive/refs/tags/2.0.2.tar.gz \
