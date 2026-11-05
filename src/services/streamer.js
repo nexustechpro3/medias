@@ -38,6 +38,8 @@ export async function streamMedia(url, type, quality, req, res, signal, directUr
   ];
 
   const proc = spawnStream(YTDLP_BIN, args, { signal });
+  let ytStderr = ''
+  proc.stderr.on('data', (d) => { ytStderr += d.toString() })
   const timer = setTimeout(() => killProcess(proc), TIMEOUT_FFMPEG);
 
   return new Promise((resolve, reject) => {
@@ -56,12 +58,13 @@ export async function streamMedia(url, type, quality, req, res, signal, directUr
     });
 
     proc.on('close', (code) => {
-      cleanup();
+      cleanup()
       if (code !== 0) {
-        if (!res.headersSent) reject(new ApiError(CODES.STREAM_FAILED, `yt-dlp exited with code ${code}`, 500));
-        else { console.error(`[stream] yt-dlp exited ${code} mid-stream`); res.destroy(); resolve(); }
-      } else resolve();
-    });
+        console.error(`[yt-dlp] stderr:`, ytStderr.slice(0, 500))
+        if (!res.headersSent) reject(new ApiError(CODES.STREAM_FAILED, `yt-dlp exited with code ${code}`, 500))
+        else { console.error(`[stream] yt-dlp exited ${code} mid-stream`); res.destroy(); resolve() }
+      } else resolve()
+    })
 
     res.once('finish', () => { cleanup(); resolve(); });
   });
