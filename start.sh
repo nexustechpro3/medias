@@ -1,5 +1,4 @@
 #!/bin/sh
-set -e
 
 BGUTIL_PORT=4416
 BGUTIL_SERVER=/opt/bgutil/server
@@ -36,4 +35,10 @@ fi
 
 watch_bgutil &
 
-exec node src/index.js
+while true; do
+  echo "[app] starting node src/index.js..."
+  node src/index.js
+  EXIT_CODE=$?
+  echo "[app] exited with code $EXIT_CODE — restarting in 3s..."
+  sleep 3
+done
