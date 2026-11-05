@@ -23,7 +23,7 @@ RUN wget -qO /tmp/deno.zip "https://github.com/denoland/deno/releases/latest/dow
 
 # standalone binary — plugins in sys.path are visible to it unlike zipimport
 RUN wget -qO /usr/local/bin/yt-dlp \
-    "https://github.com/yt-dlp/yt-dlp/releases/download/nightly/yt-dlp" \
+    "https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/latest/download/yt-dlp_linux" \
     && chmod +x /usr/local/bin/yt-dlp
 
 # install bgutil plugin into /etc/yt-dlp/plugins/ — scanned regardless of install method
