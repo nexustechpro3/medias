@@ -3,7 +3,6 @@ set -e
 
 BGUTIL_PORT=4416
 BGUTIL_SERVER=/opt/bgutil/server
-export NODE_OPTIONS="--max-old-space-size=512"
 
 start_bgutil() {
   echo "[bgutil] starting POT server..."
