@@ -5,7 +5,7 @@ BGUTIL_PORT=4416
 BGUTIL_SERVER=/opt/bgutil/server
 USQUE_PORT=40000
 USQUE_CONFIG=/app/usque-config.json
-
+export NODE_OPTIONS="--max-old-space-size=512"
 # ─── bgutil ──────────────────────────────────────────────────────────────────
 start_bgutil() {
   echo "[bgutil] starting POT server..."
