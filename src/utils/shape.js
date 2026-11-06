@@ -90,7 +90,7 @@ export function shapeInfo(raw, { baseStreamUrl, url, fmts } = {}) {
     if (fmts && baseStreamUrl && url) {
         base.formats = fmts.map((f) => {
             const normalized = normalizeFormat(f)
-            normalized.stream_url = `${baseStreamUrl}/stream?${new URLSearchParams({
+            normalized.url = `${baseStreamUrl}/stream?${new URLSearchParams({
                 url,
                 type: streamType(f),
                 quality: f.format_id,

@@ -3,7 +3,6 @@ export const PORT = parseInt(process.env.PORT) || 8080;
 export const YTDLP_BIN = process.env.YTDLP_BIN || 'yt-dlp';
 export const FFMPEG_BIN = process.env.FFMPEG_BIN || 'ffmpeg';
 export const YTDLP_PROXY = process.env.YTDLP_PROXY || 'socks5://127.0.0.1:40000'
-// ─── POT token server for YouTube (bgutil-ytdlp-pot-provider v2.0.2) ─────
 export const POT_BASE_URL = process.env.POT_BASE_URL || 'http://127.0.0.1:4416'
 
 const DENO_PATH = (() => {
@@ -16,7 +15,6 @@ export const POT_ARGS = [
     ...(DENO_PATH ? ['--js-runtimes', `deno:${DENO_PATH}`] : []),
     ...(YTDLP_PROXY ? ['--proxy', YTDLP_PROXY] : []),
 ]
-
 // Timeouts (ms)
 export const TIMEOUT_RESOLVE = parseInt(process.env.TIMEOUT_RESOLVE) || 45_000;
 export const TIMEOUT_FFMPEG = parseInt(process.env.TIMEOUT_FFMPEG) || 300_000;
