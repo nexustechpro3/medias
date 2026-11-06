@@ -1,5 +1,5 @@
 import { LRUCache } from 'lru-cache'
-import { YTDLP_BIN, POT_ARGS, TIMEOUT_RESOLVE, CACHE_TTL_RESOLVE, CACHE_TTL_EXTRACTORS } from '../constants/index.js'
+import { YTDLP_BIN, POT_ARGS, YOUTUBE_PROXY_ARGS, TIMEOUT_RESOLVE, CACHE_TTL_RESOLVE, CACHE_TTL_EXTRACTORS } from '../constants/index.js'
 import { spawnCollect } from './process.js'
 import { buildFormatSelector } from './format.js'
 import { mapYtDlpError, ApiError, CODES } from '../utils/errors.js'
@@ -9,6 +9,10 @@ const BASE_ARGS = [
   '--no-warnings', '--no-playlist', '--dump-single-json',
   '--socket-timeout', '30', '--no-check-certificates',
 ]
+
+const isYouTube = (url) => /youtube\.com|youtu\.be/i.test(url)
+
+const proxyArgs = (url) => isYouTube(url) ? YOUTUBE_PROXY_ARGS : []
 
 const BGUTIL_BASE = 'http://127.0.0.1:4416'
 
@@ -78,11 +82,11 @@ const fetchCached = async (key, args, signal) => {
 
 export async function resolveMedia(url, { type = 'video', quality = 'best', signal } = {}) {
   const format = buildFormatSelector(type, quality)
-  return fetchCached(`resolve\0${url}\0${format}`, [...BASE_ARGS, '--format', format, ...POT_ARGS, url], signal)
+  return fetchCached(`resolve\0${url}\0${format}`, [...BASE_ARGS, '--format', format, ...POT_ARGS, ...proxyArgs(url), url], signal)
 }
 
 export async function resolveInfo(url, { signal } = {}) {
-  return fetchCached(`meta\0${url}`, [...BASE_ARGS, '--skip-download', ...POT_ARGS, url], signal)
+  return fetchCached(`meta\0${url}`, [...BASE_ARGS, '--skip-download', ...POT_ARGS, ...proxyArgs(url), url], signal)
 }
 
 export const resolveFormats = resolveInfo

@@ -1,8 +1,9 @@
-import { YTDLP_BIN, POT_ARGS, TIMEOUT_FFMPEG } from '../constants/index.js';
+import { YTDLP_BIN, POT_ARGS, TIMEOUT_FFMPEG, YOUTUBE_PROXY_ARGS } from '../constants/index.js';
 import { spawnStream, killProcess } from './process.js';
 import { buildFormatSelector } from './format.js';
 import { ApiError, CODES } from '../utils/errors.js';
 
+const isYouTube = (url) => /youtube\.com|youtu\.be/i.test(url)
 export function streamMedia(url, type, quality, req, res, signal) {
   const format = buildFormatSelector(type, quality) || 'bestvideo+bestaudio/best';
   const args = [
@@ -11,7 +12,8 @@ export function streamMedia(url, type, quality, req, res, signal) {
     '--no-check-certificates',
     '--socket-timeout', '30',
     ...POT_ARGS,
-    '-o', '-',
+    ...(isYouTube(url) ? YOUTUBE_PROXY_ARGS : []),
+    '--output', '-',
     url,
   ];
 
