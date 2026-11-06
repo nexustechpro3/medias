@@ -36,7 +36,7 @@ export const RATE_LIMIT_BATCH = parseInt(process.env.RATE_LIMIT_BATCH) || 5;
 export const RATE_LIMIT_INFO = parseInt(process.env.RATE_LIMIT_INFO) || 30;
 
 // Cache TTL (ms)
-export const CACHE_TTL_RESOLVE = parseInt(process.env.CACHE_TTL_RESOLVE) || 120_000;
+export const CACHE_TTL_RESOLVE = parseInt(process.env.CACHE_TTL_RESOLVE) || 600_000;
 export const CACHE_TTL_EXTRACTORS = 3_600_000;
 
 // Trusted URL schemes (SSRF protection)

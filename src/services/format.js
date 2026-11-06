@@ -1,15 +1,20 @@
 const STANDARD_HEIGHTS = new Set([144, 240, 360, 480, 720, 1080, 1440, 2160, 4320]);
 
+// Matches raw yt-dlp format IDs like: 139-20, 249-drc, 602, h264_540p_625732-0
+const isRawFormatId = (quality) => /^[a-zA-Z0-9]+([_\-][a-zA-Z0-9]+)*$/.test(quality);
+
 export function buildFormatSelector(type, quality) {
   if (quality === 'all') return null;
 
   if (type === 'audio') {
+    if (!quality || quality === 'best') return 'bestaudio[ext=m4a]/bestaudio/best';
+    if (quality === 'worst') return 'worstaudio[ext=m4a]/worstaudio/worst';
     const abr = parseInt(quality, 10);
-    if (!isNaN(abr) && abr > 0) {
+    if (!isNaN(abr) && abr > 0 && !isRawFormatId(quality)) {
       return `bestaudio[abr<=${abr}][ext=m4a]/bestaudio[abr<=${abr}]/bestaudio[ext=m4a]/bestaudio/best`;
     }
-    if (quality === 'worst') return 'worstaudio[ext=m4a]/worstaudio/worst';
-    return 'bestaudio[ext=m4a]/bestaudio/best';
+    // Raw audio format ID — pass through with fallback
+    return `${quality}/bestaudio[ext=m4a]/bestaudio/best`;
   }
 
   if (!quality || quality === 'best') {
@@ -22,8 +27,9 @@ export function buildFormatSelector(type, quality) {
     return `bestvideo[height<=${n}][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=${n}]+bestaudio/best[height<=${n}]/best`;
   }
 
-  // Raw format ID — wrap with bestaudio so it always has audio
-  return `${quality}+bestaudio[ext=m4a]/${quality}+bestaudio/${quality}`;
+  // Raw video format ID — pass through, no bestaudio wrapping
+  // (the format may already contain audio, e.g. format 18, or be video-only DASH)
+  return `${quality}/bestvideo+bestaudio/best`;
 }
 
 // Normalize a raw yt-dlp format entry for API response.

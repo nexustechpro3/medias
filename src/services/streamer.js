@@ -26,8 +26,10 @@ async function proxyDirectUrl(directUrl, res, req, signal, headers = {}) {
 export async function streamMedia(url, type, quality, req, res, signal, directUrl = null) {
   if (directUrl) return proxyDirectUrl(directUrl, res, req, signal)
 
-  const resolved = await resolveMedia(url, { type, quality, signal })
-  const fmt = resolved?.requested_downloads?.[0] ?? resolved?.formats?.[0]
+  const resolved = await resolveMedia(url, { type, quality, signal: null })
+  const fmt = resolved?.requested_formats?.[0] ??
+    (resolved?.url ? resolved : null) ??
+    resolved?.formats?.find(f => f.format_id === quality)
 
   if (fmt?.url) {
     return proxyDirectUrl(fmt.url, res, req, signal, fmt.http_headers ?? {})
