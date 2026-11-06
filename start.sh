@@ -1,7 +1,11 @@
 #!/bin/sh
+set -e
 
 BGUTIL_PORT=4416
 BGUTIL_SERVER=/opt/bgutil/server
+USQUE_PORT=40000
+USQUE_CONFIG=/app/usque-config.json
+export NODE_OPTIONS="--max-old-space-size=512"
 
 start_bgutil() {
   echo "[bgutil] starting POT server..."
@@ -20,11 +24,37 @@ watch_bgutil() {
   done
 }
 
+start_usque() {
+  echo "[usque] registering WARP account..."
+  cd /app && printf 'y\n' | usque register -c $USQUE_CONFIG 2>/dev/null || true
+  usque enroll -c $USQUE_CONFIG 2>/dev/null || true
+  echo "[usque] starting WARP SOCKS5 proxy on port ${USQUE_PORT}..."
+  usque socks -c $USQUE_CONFIG -b 0.0.0.0 -p $USQUE_PORT &
+  USQUE_PID=$!
+  echo "[usque] PID=$USQUE_PID"
+}
+
+watch_usque() {
+  while true; do
+    if ! kill -0 $USQUE_PID 2>/dev/null; then
+      echo "[usque] process died — restarting..."
+      start_usque
+    fi
+    sleep 10
+  done
+}
+
 start_bgutil
 
 echo "[bgutil] waiting for port ${BGUTIL_PORT}..."
 until nc -z 127.0.0.1 ${BGUTIL_PORT} 2>/dev/null; do sleep 1; done
 echo "[bgutil] ready on port ${BGUTIL_PORT}"
+
+start_usque
+
+echo "[usque] waiting for port ${USQUE_PORT}..."
+until nc -z 127.0.0.1 ${USQUE_PORT} 2>/dev/null; do sleep 1; done
+echo "[usque] ready on port ${USQUE_PORT}"
 
 echo "[check] verifying yt-dlp plugin load..."
 if yt-dlp -v 2>&1 | grep -qi "Plugin directories"; then
@@ -34,5 +64,6 @@ else
 fi
 
 watch_bgutil &
+watch_usque &
 
 exec node src/index.js
