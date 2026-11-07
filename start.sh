@@ -36,7 +36,7 @@ start_usque() {
     usque enroll -c $USQUE_CONFIG 2>/dev/null || true
   fi
   echo "[usque] starting WARP SOCKS5 proxy on port ${USQUE_PORT}..."
-  usque socks -c $USQUE_CONFIG -b 0.0.0.0 -p $USQUE_PORT &
+  usque l4-socks -c $USQUE_CONFIG -b 0.0.0.0 -p $USQUE_PORT &
   USQUE_PID=$!
   echo "[usque] PID=$USQUE_PID"
 }
@@ -46,7 +46,7 @@ watch_usque() {
     if ! kill -0 $USQUE_PID 2>/dev/null; then
       echo "[usque] process died — restarting..."
       usque enroll -c $USQUE_CONFIG 2>/dev/null || true
-      usque socks -c $USQUE_CONFIG -b 0.0.0.0 -p $USQUE_PORT &
+      usque l4-socks -c $USQUE_CONFIG -b 0.0.0.0 -p $USQUE_PORT &
       USQUE_PID=$!
       echo "[usque] restarted with PID=$USQUE_PID"
     fi
