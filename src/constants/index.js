@@ -13,8 +13,8 @@ const DENO_PATH = (() => {
 export const POT_ARGS = [
     '--extractor-args', `youtubepot-bgutilhttp:base_url=${POT_BASE_URL}`,
     ...(DENO_PATH ? ['--js-runtimes', `deno:${DENO_PATH}`] : []),
+    ...(YTDLP_PROXY ? ['--proxy', YTDLP_PROXY] : []),
 ]
-export const YOUTUBE_PROXY_ARGS = YTDLP_PROXY ? ['--proxy', YTDLP_PROXY] : []
 // Timeouts (ms)
 export const TIMEOUT_RESOLVE = parseInt(process.env.TIMEOUT_RESOLVE) || 45_000;
 export const TIMEOUT_FFMPEG = parseInt(process.env.TIMEOUT_FFMPEG) || 300_000;
