@@ -22,7 +22,6 @@ async function invalidateBgutil(keyToEvict) {
     fetch(`${BGUTIL_BASE}/invalidate_it`, { method: 'POST' }).catch(() => { }),
   ]).finally(() => {
     invalidating = null
-    if (keyToEvict) resolveCache.delete(keyToEvict)
     console.log('[bgutil] caches invalidated')
   })
   return invalidating
@@ -46,6 +45,17 @@ async function runYtDlp(args, signal) {
 const isAuthOrBotError = (err) =>
   err?.code === CODES.AUTH_REQUIRED || err?.code === CODES.UPSTREAM_FAILED
 
+// Same args minus the WARP proxy, using the YouTube clients that worked direct
+const toDirect = (args) => {
+  const out = []
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--proxy') { i++; continue }
+    out.push(args[i])
+  }
+  out.splice(out.length - 1, 0, '--extractor-args', 'youtube:player_client=web_embedded,tv,mweb')
+  return out
+}
+
 async function runYtDlpWithRetry(args, userSignal, lruSignal, cacheKey) {
   try {
     return await runYtDlp(args, userSignal ?? lruSignal)
@@ -55,7 +65,7 @@ async function runYtDlpWithRetry(args, userSignal, lruSignal, cacheKey) {
     console.warn('[bgutil] auth/bot error — invalidating and retrying...')
     await invalidateBgutil(cacheKey)
     try {
-      return await runYtDlp(args, null)
+      return await runYtDlp(toDirect(args), null)
     } catch (retryErr) {
       console.error('[bgutil] retry failed:', retryErr?.code, retryErr?.message)
       throw retryErr
