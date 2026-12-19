@@ -16,7 +16,9 @@ const toDirect = (args) => {
 };
 
 const BOT_ERR_RE = /sign in|not a bot|login_required|confirm you/i;
-
+// ffmpeg (used to merge video+audio) can't use SOCKS, so stream through usque's HTTP proxy
+const STREAM_PROXY = process.env.STREAM_PROXY || 'http://127.0.0.1:40001';
+const swapProxy = (a) => a.map((v, i) => (a[i - 1] === '--proxy' ? STREAM_PROXY : v));
 export function streamMedia(url, type, quality, req, res, signal) {
   const format = buildFormatSelector(type, quality) || 'bestvideo+bestaudio/best';
   const args = [
@@ -24,7 +26,7 @@ export function streamMedia(url, type, quality, req, res, signal) {
     '--format', format,
     '--no-check-certificates',
     '--socket-timeout', '30',
-    ...POT_ARGS,
+    ...swapProxy(POT_ARGS),
     '--output', '-',
     url,
   ];

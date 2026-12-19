@@ -33,6 +33,8 @@ start_usque() {
   echo "[usque] starting L4 SOCKS5 proxy on port ${USQUE_PORT}..."
   usque l4-socks -c $USQUE_CONFIG -b 0.0.0.0 -p $USQUE_PORT &
   USQUE_PID=$!
+    usque l4-http-proxy -c $USQUE_CONFIG -b 127.0.0.1 -p 40001 &
+  USQUE_HTTP_PID=$!
   echo "[usque] PID=$USQUE_PID"
 }
 
@@ -60,6 +62,8 @@ start_bgutil
 echo "[bgutil] waiting for port ${BGUTIL_PORT}..."
 until nc -z 127.0.0.1 ${BGUTIL_PORT} 2>/dev/null; do sleep 1; done
 echo "[bgutil] ready on port ${BGUTIL_PORT}"
+until nc -z 127.0.0.1 40001 2>/dev/null; do sleep 1; done
+echo "[usque] http proxy ready on port 40001"
 
 start_usque
 echo "[usque] waiting for port ${USQUE_PORT}..."
