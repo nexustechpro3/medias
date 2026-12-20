@@ -12,6 +12,7 @@ const DENO_PATH = (() => {
 
 export const POT_ARGS = [
     '--extractor-args', `youtubepot-bgutilhttp:base_url=${POT_BASE_URL}`,
+    '--extractor-args', 'youtube:player_client=web_embedded,tv,mweb',
     ...(DENO_PATH ? ['--js-runtimes', `deno:${DENO_PATH}`] : []),
     ...(YTDLP_PROXY ? ['--proxy', YTDLP_PROXY] : []),
 ]
